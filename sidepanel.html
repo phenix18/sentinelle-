@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SENTINELLE</title>
+    <link rel="stylesheet" href="styles/sidepanel.css" />
+  </head>
+  <body>
+    <!-- ================================================================
+         EN-TÊTE : identité, dossier d'enquête actif, indicateur [REC]
+         ================================================================ -->
+    <header class="sn-header">
+      <div class="sn-brand">
+        <svg class="sn-logo" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M16 2 L28 7 V15 C28 22 22 27 16 30 C10 27 4 22 4 15 V7 Z" fill="none" stroke="currentColor" stroke-width="2" />
+          <ellipse cx="16" cy="15" rx="7" ry="4" fill="none" stroke="currentColor" stroke-width="1.6" />
+          <circle cx="16" cy="15" r="2.2" fill="currentColor" />
+        </svg>
+        <h1>SENTINELLE</h1>
+        <button id="btn-settings" class="icon-btn" type="button" title="Réglages" aria-label="Réglages">⚙</button>
+      </div>
+
+      <div class="sn-case-row">
+        <select id="case-select" class="select" aria-label="Enquête active">
+          <option value="">— aucune enquête —</option>
+        </select>
+        <button id="btn-new-case" class="icon-btn accent" type="button" title="Nouvelle enquête" aria-label="Nouvelle enquête">＋</button>
+      </div>
+
+      <div class="sn-status-row">
+        <span id="rec-indicator" class="rec off" role="status">
+          <span class="rec-dot" aria-hidden="true"></span>
+          <span id="rec-label">INACTIF</span>
+        </span>
+        <span id="case-stats" class="muted mono tiny">—</span>
+        <button id="btn-record" class="btn btn-secondary btn-sm" type="button" disabled>Démarrer</button>
+      </div>
+
+      <div class="sn-actions">
+        <button id="btn-capture" class="btn btn-primary btn-block" type="button" disabled>
+          ⬤ Capturer cette page
+        </button>
+      </div>
+    </header>
+
+    <!-- ================================================================
+         ONGLETS
+         ================================================================ -->
+    <nav class="sn-tabs" role="tablist">
+      <button class="tab active" role="tab" data-tab="discovery" aria-selected="true">DÉCOUVERTE</button>
+      <button class="tab" role="tab" data-tab="affiliations" aria-selected="false">AFFILIATIONS</button>
+      <button class="tab" role="tab" data-tab="evidence" aria-selected="false">PREUVES</button>
+    </nav>
+
+    <main class="sn-body">
+      <!-- ----------------------------------------------------------------
+           ONGLET 1 — DÉCOUVERTE (extraction en direct, style theHarvester)
+           ---------------------------------------------------------------- -->
+      <section id="panel-discovery" class="panel active" role="tabpanel">
+        <div class="page-context">
+          <div id="page-title" class="page-title">Aucune page analysée</div>
+          <div id="page-url" class="page-url mono">—</div>
+          <div id="page-meta" class="tiny muted">—</div>
+        </div>
+
+        <div class="toolbar">
+          <input id="filter-findings" class="input" type="search" placeholder="Filtrer les entités…" aria-label="Filtrer les entités" />
+          <button id="btn-rescan" class="btn btn-ghost btn-sm" type="button" title="Relancer l'analyse">↻</button>
+        </div>
+
+        <div class="scope-switch">
+          <button class="seg-opt active" data-scope="page" type="button">Page courante</button>
+          <button class="seg-opt" data-scope="case" type="button">Toute l'enquête</button>
+        </div>
+
+        <div id="findings-container" class="findings">
+          <p class="empty">Ouvrez une page web : l'extraction démarre automatiquement.</p>
+        </div>
+      </section>
+
+      <!-- ----------------------------------------------------------------
+           ONGLET 2 — AFFILIATIONS (pivot Sherlock / WhatsMyName)
+           ---------------------------------------------------------------- -->
+      <section id="panel-affiliations" class="panel" role="tabpanel">
+        <div class="toolbar">
+          <input id="pivot-input" class="input" type="text" placeholder="Pseudo ou email à pivoter…" aria-label="Cible du pivot" />
+          <button id="btn-pivot" class="btn btn-primary btn-sm" type="button">Scanner</button>
+        </div>
+        <div class="toolbar">
+          <button id="btn-pivot-cancel" class="btn btn-ghost btn-sm" type="button" hidden>Annuler</button>
+          <span id="pivot-target-info" class="tiny muted"></span>
+        </div>
+
+        <div id="pivot-progress" class="progress" hidden>
+          <div id="pivot-progress-bar" class="progress-bar"></div>
+        </div>
+
+        <div id="pivot-filters" class="scope-switch" hidden>
+          <button class="seg-opt active" data-pivot-filter="all" type="button">Tout</button>
+          <button class="seg-opt" data-pivot-filter="found" type="button">Trouvés</button>
+          <button class="seg-opt" data-pivot-filter="manual" type="button">Manuels</button>
+          <button class="seg-opt" data-pivot-filter="not_found" type="button">Absents</button>
+        </div>
+
+        <div id="pivot-results" class="pivot-grid">
+          <p class="empty">
+            Saisissez un identifiant, ou cliquez sur un email / pseudo depuis l'onglet
+            <b>DÉCOUVERTE</b> pour lancer un pivot d'affiliations.
+          </p>
+        </div>
+
+        <div id="pivot-history" class="history"></div>
+      </section>
+
+      <!-- ----------------------------------------------------------------
+           ONGLET 3 — PREUVES & HASHS (journal forensique, style Hunchly)
+           ---------------------------------------------------------------- -->
+      <section id="panel-evidence" class="panel" role="tabpanel">
+        <div class="chain-banner" id="chain-banner">
+          <span class="chain-label">CHAÎNE DE CUSTODY</span>
+          <span id="chain-state" class="chain-state">—</span>
+          <button id="btn-verify-all" class="btn btn-ghost btn-sm" type="button">Vérifier</button>
+        </div>
+        <div id="evidence-list" class="evidence-list">
+          <p class="empty">Aucune preuve capturée dans cette enquête.</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- ================================================================
+         PIED DE PAGE : exports
+         ================================================================ -->
+    <footer class="sn-footer">
+      <div class="export-row">
+        <button id="btn-export-zip" class="btn btn-success btn-block" type="button" disabled>
+          Exporter le dossier de preuves (.zip)
+        </button>
+      </div>
+      <div class="export-row split">
+        <button id="btn-export-json" class="btn btn-ghost btn-sm" type="button" disabled>Rapport JSON</button>
+        <button id="btn-export-html" class="btn btn-ghost btn-sm" type="button" disabled>Rapport PDF / HTML</button>
+      </div>
+      <div id="toast" class="toast" hidden></div>
+    </footer>
+
+    <!-- ================================================================
+         MODALES
+         ================================================================ -->
+    <dialog id="dlg-case" class="dialog">
+      <form method="dialog">
+        <h2>Nouvelle enquête</h2>
+        <label class="field">
+          <span>Nom du dossier</span>
+          <input id="case-name" class="input" type="text" required maxlength="120" placeholder="OP_XENON_24" />
+        </label>
+        <label class="field">
+          <span>Enquêteur</span>
+          <input id="case-investigator" class="input" type="text" maxlength="120" placeholder="Nom / matricule" />
+        </label>
+        <label class="field">
+          <span>Contexte &amp; cadre légal de l'investigation</span>
+          <textarea id="case-description" class="input" rows="3" maxlength="2000" placeholder="Objet, périmètre autorisé, référence du dossier…"></textarea>
+        </label>
+        <div class="dialog-actions">
+          <button value="cancel" class="btn btn-ghost btn-sm" type="submit">Annuler</button>
+          <button id="btn-create-case" value="create" class="btn btn-primary btn-sm" type="submit">Créer &amp; enregistrer</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="dlg-settings" class="dialog">
+      <form method="dialog">
+        <h2>Réglages de capture</h2>
+        <label class="check"><input id="set-autoCapture" type="checkbox" /> <span>Capture automatique à chaque navigation</span></label>
+        <label class="check"><input id="set-captureMhtml" type="checkbox" /> <span>Archiver la page en MHTML</span></label>
+        <label class="check"><input id="set-captureScreenshot" type="checkbox" /> <span>Capture d'écran</span></label>
+        <label class="check"><input id="set-fullPage" type="checkbox" /> <span>Capture pleine page (défilement)</span></label>
+        <label class="check"><input id="set-liveExtraction" type="checkbox" /> <span>Extraction OSINT en direct</span></label>
+        <label class="check"><input id="set-persistFindings" type="checkbox" /> <span>Enregistrer les entités dans l'enquête</span></label>
+
+        <label class="field">
+          <span>Format d'image</span>
+          <select id="set-screenshotFormat" class="select">
+            <option value="png">PNG — sans perte (recommandé en forensique)</option>
+            <option value="jpeg">JPEG — compressé, fichiers plus légers</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Segments max. par page pleine (1 = viewport seul)</span>
+          <input id="set-maxSegments" class="input" type="number" min="1" max="30" />
+        </label>
+        <label class="field">
+          <span>Ne pas recapturer la même URL avant (secondes)</span>
+          <input id="set-dedupeWindowSec" class="input" type="number" min="0" max="3600" />
+        </label>
+        <label class="field">
+          <span>Domaines exclus (un par ligne)</span>
+          <textarea id="set-blocklist" class="input" rows="3" placeholder="accounts.google.com"></textarea>
+        </label>
+        <label class="field">
+          <span>Périmètre — si renseigné, seuls ces domaines sont capturés</span>
+          <textarea id="set-scope" class="input" rows="2" placeholder="exemple.com"></textarea>
+        </label>
+
+        <div class="dialog-actions">
+          <button value="cancel" class="btn btn-ghost btn-sm" type="submit">Fermer</button>
+          <button id="btn-save-settings" value="save" class="btn btn-primary btn-sm" type="submit">Enregistrer</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="sidepanel.js"></script>
+  </body>
+</html>

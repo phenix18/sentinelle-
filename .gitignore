@@ -1,0 +1,8 @@
+# Rien à construire : l'extension se charge telle quelle.
+# Ces entrées ne couvrent que les résidus d'outillage et de packaging.
+node_modules/
+*.zip
+*.crx
+*.pem
+.DS_Store
+Thumbs.db

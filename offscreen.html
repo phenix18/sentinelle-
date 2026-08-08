@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>SENTINELLE — worker offscreen</title>
+  </head>
+  <body>
+    <!--
+      Document offscreen : jamais affiché.
+
+      Il existe parce qu'un service worker MV3 n'a ni DOM ni
+      `URL.createObjectURL`. Trois tâches lourdes lui sont déléguées :
+        1. l'assemblage canvas des segments d'une capture pleine page ;
+        2. la création d'URL blob pour l'API `chrome.downloads` ;
+        3. l'empaquetage ZIP du dossier de preuves (lecture directe d'IndexedDB,
+           afin qu'aucun mégaoctet ne transite par la messagerie runtime).
+    -->
+    <canvas id="stitch-canvas" hidden></canvas>
+    <script type="module" src="offscreen.js"></script>
+  </body>
+</html>

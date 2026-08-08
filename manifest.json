@@ -1,0 +1,76 @@
+{
+  "manifest_version": 3,
+  "name": "SENTINELLE — OSINT & Capture forensique",
+  "short_name": "SENTINELLE",
+  "version": "1.0.0",
+  "description": "Plateforme d'investigation numérique : extraction OSINT en direct, capture de preuves horodatées (MHTML + screenshot + SHA-256) et pivot d'affiliations sociales.",
+  "minimum_chrome_version": "116",
+
+  "permissions": [
+    "sidePanel",
+    "storage",
+    "unlimitedStorage",
+    "activeTab",
+    "scripting",
+    "downloads",
+    "webNavigation",
+    "tabs",
+    "pageCapture",
+    "offscreen",
+    "contextMenus",
+    "alarms"
+  ],
+
+  "_comment_host_permissions": "chrome.tabs.captureVisibleTab exige littéralement <all_urls> (ou une activation activeTab, qui n'existe qu'après un geste utilisateur sur l'extension). Une capture déclenchée par webNavigation n'a pas ce geste : le motif large est donc nécessaire pour que l'enregistrement automatique produise des screenshots.",
+  "host_permissions": ["<all_urls>"],
+
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+
+  "action": {
+    "default_title": "SENTINELLE — ouvrir le panneau d'investigation",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["content_script.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+
+  "commands": {
+    "toggle-recording": {
+      "suggested_key": { "default": "Alt+Shift+R" },
+      "description": "Démarrer / arrêter l'enregistrement forensique"
+    },
+    "capture-now": {
+      "suggested_key": { "default": "Alt+Shift+C" },
+      "description": "Capturer la page courante immédiatement"
+    }
+  },
+
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; frame-ancestors 'none'"
+  }
+}
