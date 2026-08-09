@@ -1,0 +1,10 @@
+{
+  "name": "sentinelle-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Page de distribution de l'extension SENTINELLE (statique, sans dépendance).",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  }
+}

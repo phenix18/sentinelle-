@@ -6,3 +6,6 @@ node_modules/
 *.pem
 .DS_Store
 Thumbs.db
+
+# Sortie du build de la page de distribution
+site/dist/
