@@ -57,6 +57,8 @@ capture la page courante. Le menu contextuel propose « Capturer cette page »,
 ├── offscreen.html/.js     Document offscreen — canvas, URL blob, empaquetage ZIP
 ├── styles/sidepanel.css   Thème sombre (#121212 / #1E1E1E / #007BFF / #28A745)
 ├── icons/                 Icônes PNG + leur générateur Python (aucun binaire opaque)
+├── site/                  Page de distribution déployée sur Vercel (voir plus bas)
+├── vercel.json            Build de la page : `node site/build.mjs` → `site/dist`
 └── src/
     ├── constants.js       Types de messages, réglages par défaut, utilitaires d'URL
     ├── db.js              IndexedDB : cases, evidence, artifacts, findings, pivots
@@ -169,6 +171,37 @@ format reste auditable. Limite assumée : pas de ZIP64, donc archives < 4 Go.
 Les preuves vivent dans IndexedDB avec la permission `unlimitedStorage` :
 une enquête d'une centaine de pages pèse facilement plusieurs centaines de
 mégaoctets. Exportez puis supprimez les enquêtes closes.
+
+---
+
+## Page de distribution (Vercel)
+
+`site/` contient une page statique de présentation et de téléchargement. Elle
+n'héberge pas l'extension — **une extension Chrome ne s'exécute pas sur un
+serveur** — elle sert à la distribuer hors Chrome Web Store.
+
+Le build (`node site/build.mjs`, sans aucune dépendance) :
+
+1. empaquette la racine du dépôt — hors `site/`, `vercel.json`, `.git` — dans
+   `sentinelle-<version>.zip`, en réutilisant `src/zip.js`, l'écrivain ZIP de
+   l'extension elle-même ;
+2. calcule l'empreinte SHA-256 de cette archive et l'injecte dans la page. Un
+   outil forensique qui ne publierait pas l'empreinte de son propre binaire
+   serait mal placé ;
+3. écrit `site/dist/` : page, captures d'écran, archive.
+
+`vercel.json` à la racine fixe déjà `buildCommand` et `outputDirectory` : le
+déploiement se fait donc **sans configuration**. Importer le dépôt sur
+[vercel.com/new](https://vercel.com/new), laisser tous les réglages par défaut,
+déployer. Chaque push sur `main` republie la page, et l'archive proposée au
+téléchargement est reconstruite depuis les sources du commit — l'empreinte
+affichée ne peut donc pas se désynchroniser du code publié.
+
+Aperçu local :
+
+```bash
+node site/build.mjs && npx serve site/dist   # ou tout serveur statique
+```
 
 ---
 

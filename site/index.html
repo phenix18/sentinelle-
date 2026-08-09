@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SENTINELLE — extension Chrome d'investigation numérique</title>
+<meta name="description" content="Extension Chrome MV3 : extraction OSINT en direct, capture de preuves horodatées avec chaîne de custody SHA-256, et pivot d'affiliations sur ~56 plateformes.">
+<meta property="og:title" content="SENTINELLE — investigation numérique dans le navigateur">
+<meta property="og:description" content="Extraction OSINT, capture forensique horodatée et pivot d'affiliations, dans un panneau latéral Chrome.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 L28 7 V15 C28 22 22 27 16 30 C10 27 4 22 4 15 V7 Z' fill='none' stroke='%23007BFF' stroke-width='2'/%3E%3Cellipse cx='16' cy='15' rx='7' ry='4' fill='none' stroke='%23007BFF' stroke-width='1.6'/%3E%3Ccircle cx='16' cy='15' r='2.2' fill='%23007BFF'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #121212; --surface: #1e1e1e; --surface-2: #262626;
+    --border: #2f2f2f; --text: #e8e8e8; --dim: #a0a0a0; --faint: #6f6f6f;
+    --accent: #007bff; --accent-hover: #3395ff; --success: #28a745; --warn: #e8a33d;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--accent); color: #fff; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { color: var(--accent-hover); text-decoration: underline; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 0 24px; }
+  code, .mono { font-family: var(--mono); font-size: .9em; }
+
+  /* ---------- en-tête ---------- */
+  header { border-bottom: 1px solid var(--border); background: var(--surface); }
+  .bar { display: flex; align-items: center; gap: 10px; padding: 14px 0; }
+  .bar svg { width: 26px; height: 26px; color: var(--accent); }
+  .bar b { font-size: 16px; letter-spacing: .16em; font-weight: 600; flex: 1; }
+  .bar a { font-size: 14px; color: var(--dim); }
+
+  /* ---------- héro ---------- */
+  .hero { padding: 72px 0 56px; text-align: center; }
+  .hero h1 { font-size: clamp(34px, 6vw, 52px); line-height: 1.1; margin: 0 0 16px; letter-spacing: -.02em; }
+  .hero h1 span { color: var(--accent); }
+  .hero p.lead { font-size: clamp(16px, 2.2vw, 19px); color: var(--dim); max-width: 640px; margin: 0 auto 32px; }
+  .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 6px;
+    font-weight: 600; font-size: 15px; border: 1px solid var(--border); background: var(--surface-2);
+    color: var(--text); transition: background .15s, border-color .15s;
+  }
+  .btn:hover { background: #333; text-decoration: none; color: var(--text); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: #fff; }
+  .checksum { margin-top: 18px; font-size: 12px; color: var(--faint); }
+  .checksum .mono { color: var(--success); word-break: break-all; }
+
+  /* ---------- encart d'avertissement ---------- */
+  .notice {
+    border: 1px solid var(--border); border-left: 3px solid var(--warn); background: var(--surface);
+    border-radius: 6px; padding: 16px 20px; margin: 40px 0; font-size: 14.5px; color: var(--dim);
+  }
+  .notice b { color: var(--text); }
+
+  /* ---------- sections ---------- */
+  section { padding: 56px 0; border-top: 1px solid var(--border); }
+  h2 { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); margin: 0 0 24px; font-weight: 600; }
+  h3 { font-size: 19px; margin: 0 0 8px; }
+  .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 22px; }
+  .card .kicker { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+  .card p { margin: 0; color: var(--dim); font-size: 14.5px; }
+
+  /* ---------- captures ---------- */
+  .shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
+  .shot { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .shot img { width: 100%; display: block; border-bottom: 1px solid var(--border); }
+  .shot figcaption { padding: 12px 16px; font-size: 13px; color: var(--dim); }
+  .shot figcaption b { display: block; color: var(--text); font-size: 13.5px; margin-bottom: 2px; }
+
+  /* ---------- étapes ---------- */
+  ol.steps { counter-reset: s; list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+  ol.steps li {
+    counter-increment: s; position: relative; padding: 14px 18px 14px 54px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 6px; font-size: 15px;
+  }
+  ol.steps li::before {
+    content: counter(s); position: absolute; left: 16px; top: 13px;
+    width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff;
+    font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+  }
+  ol.steps kbd {
+    font-family: var(--mono); font-size: .85em; background: var(--surface-2);
+    border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px;
+  }
+
+  pre {
+    background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--success);
+    border-radius: 6px; padding: 16px 18px; overflow-x: auto; font-family: var(--mono);
+    font-size: 13px; color: var(--dim); margin: 18px 0;
+  }
+  pre b { color: var(--text); font-weight: 600; }
+
+  ul.plain { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+  ul.plain li { padding-left: 22px; position: relative; color: var(--dim); font-size: 15px; }
+  ul.plain li::before { content: "▸"; position: absolute; left: 0; color: var(--accent); }
+  ul.plain li b { color: var(--text); font-weight: 600; }
+
+  footer { border-top: 1px solid var(--border); padding: 32px 0 56px; color: var(--faint); font-size: 13px; }
+  footer .row { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap bar">
+    <svg viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M16 2 L28 7 V15 C28 22 22 27 16 30 C10 27 4 22 4 15 V7 Z" fill="none" stroke="currentColor" stroke-width="2"/>
+      <ellipse cx="16" cy="15" rx="7" ry="4" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      <circle cx="16" cy="15" r="2.2" fill="currentColor"/>
+    </svg>
+    <b>SENTINELLE</b>
+    <a href="https://github.com/phenix18/sentinelle-">Code source ↗</a>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="hero">
+    <h1>L'investigation numérique,<br><span>dans le navigateur</span></h1>
+    <p class="lead">
+      Extension Chrome qui extrait les entités OSINT de la page consultée, scelle chaque page visitée
+      en preuve horodatée et vérifiable, et teste un identifiant sur des dizaines de plateformes.
+      Trois outils d'enquête dans un seul panneau latéral.
+    </p>
+    <div class="cta">
+      <a class="btn primary" href="{{ZIP_NAME}}" download>⬇ Télécharger la v{{VERSION}} · {{ZIP_SIZE}}</a>
+      <a class="btn" href="https://github.com/phenix18/sentinelle-">Voir le code sur GitHub</a>
+    </div>
+    <div class="checksum">
+      SHA-256 de l'archive<br>
+      <span class="mono">{{ZIP_SHA256}}</span>
+    </div>
+  </div>
+
+  <div class="notice">
+    <b>Installation en mode développeur.</b> Chrome n'autorise pas l'installation d'une extension
+    depuis un site web : l'archive se décompresse, puis se charge via
+    <code>chrome://extensions</code> → « Charger l'extension non empaquetée ». C'est le mode de
+    distribution normal hors Chrome Web Store, et il présente un avantage ici — le code exécuté est
+    exactement celui que vous pouvez lire, fichier par fichier.
+  </div>
+
+  <section>
+    <h2>Trois outils, un panneau</h2>
+    <div class="grid3">
+      <div class="card">
+        <div class="kicker">Esprit theHarvester</div>
+        <h3>Extraction en direct</h3>
+        <p>
+          L'analyse porte sur le <b>DOM rendu</b>, donc sur ce que la page affiche réellement — y compris
+          le contenu injecté en JavaScript, invisible pour un crawler HTTP. Emails (même obfusqués
+          « nom [at] domaine »), identifiants, profils sociaux, sous-domaines, IPv4/IPv6, identifiants
+          de trackers, téléphones, portefeuilles crypto.
+        </p>
+      </div>
+      <div class="card">
+        <div class="kicker">Esprit Hunchly</div>
+        <h3>Preuves scellées</h3>
+        <p>
+          Chaque page visitée est archivée en MHTML auto-portant, capturée en image pleine page,
+          horodatée en UTC et empreintée en SHA-256. Les preuves sont <b>chaînées</b> : retirer ou
+          réordonner l'une d'elles casse la chaîne, et cela se vérifie sans l'extension.
+        </p>
+      </div>
+      <div class="card">
+        <div class="kicker">Esprit Sherlock</div>
+        <h3>Pivot d'affiliations</h3>
+        <p>
+          Un pseudo ou un email testé sur ~56 plateformes en parallèle, sans jamais envoyer vos cookies.
+          Les plateformes qui exigent une session sont marquées <b>« à vérifier »</b> plutôt que de
+          produire un faux « non trouvé » — dans une enquête, une case vide coûte moins cher qu'une
+          réponse inventée.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>L'interface</h2>
+    <div class="shots">
+      <figure class="shot" style="margin:0">
+        <img src="assets/ui-1-decouverte.webp" alt="Onglet Découverte : entités extraites de la page courante, regroupées par catégorie" loading="lazy">
+        <figcaption><b>Découverte</b>Ce que la page révèle, catégorisé et cliquable.</figcaption>
+      </figure>
+      <figure class="shot" style="margin:0">
+        <img src="assets/ui-2-affiliations.webp" alt="Onglet Affiliations : résultats du pivot par plateforme avec leur statut" loading="lazy">
+        <figcaption><b>Affiliations</b>Un identifiant, cinquante plateformes, un verdict par ligne.</figcaption>
+      </figure>
+      <figure class="shot" style="margin:0">
+        <img src="assets/ui-3-preuves.webp" alt="Onglet Preuves : captures horodatées avec leurs empreintes SHA-256" loading="lazy">
+        <figcaption><b>Preuves</b>Le journal forensique, empreintes et intégrité vérifiables.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Chaîne de custody</h2>
+    <p style="color:var(--dim);max-width:720px;margin:0 0 4px">
+      Chaque preuve porte deux empreintes : celle de son contenu, et celle de sa position dans la chaîne.
+    </p>
+    <pre><b>contentHash</b> = SHA-256( liste triée "type:sha256" des artefacts )
+<b>chainHash</b>   = SHA-256( chainHash de la preuve précédente ‖ JSON canonique des métadonnées )</pre>
+    <p style="color:var(--dim);max-width:720px">
+      La première preuve est chaînée sur la valeur littérale <code>GENESIS</code>, et le JSON est
+      sérialisé clés triées pour que le calcul soit reproductible. Le dossier exporté est une archive
+      contenant le rapport HTML imprimable, le rapport JSON, les artefacts et un
+      <code>SHA256SUMS.txt</code> — un tiers peut donc tout recalculer sans l'extension :
+    </p>
+    <pre>unzip SENTINELLE_&lt;enquête&gt;_&lt;date&gt;.zip -d preuves &amp;&amp; cd preuves
+sha256sum -c SHA256SUMS.txt</pre>
+  </section>
+
+  <section>
+    <h2>Installation</h2>
+    <ol class="steps">
+      <li>Télécharger <code>{{ZIP_NAME}}</code> puis décompresser l'archive.</li>
+      <li>Ouvrir <code>chrome://extensions</code> et activer le <b>Mode développeur</b> (en haut à droite).</li>
+      <li><b>Charger l'extension non empaquetée</b> → sélectionner le dossier <code>sentinelle/</code> décompressé.</li>
+      <li>Épingler l'icône ; un clic ouvre le panneau. <kbd>Alt+Shift+R</kbd> démarre l'enregistrement, <kbd>Alt+Shift+C</kbd> capture la page.</li>
+    </ol>
+    <p style="color:var(--faint);font-size:14px;margin-top:18px">
+      Chrome 116 minimum (side panel, document offscreen). Aucune dépendance, aucune étape de build,
+      aucun serveur : tout reste dans le navigateur, les preuves dans IndexedDB en local.
+    </p>
+  </section>
+
+  <section>
+    <h2>Ce que l'extension ne fait pas</h2>
+    <ul class="plain">
+      <li><b>Aucun contournement d'authentification.</b> Elle consulte les pages que vous ouvrez et des points d'accès publics.</li>
+      <li><b>Aucune donnée envoyée ailleurs.</b> Pas de serveur, pas de télémétrie : enquêtes et preuves restent sur la machine.</li>
+      <li><b>Aucun cookie transmis aux cibles</b> lors d'un pivot — votre identité d'analyste n'est pas exposée.</li>
+      <li><b>Aucune garantie de complétude.</b> Les plateformes changent leurs réponses sans préavis ; les statuts « indéterminé » et « limité » existent pour ne pas maquiller cette réalité.</li>
+    </ul>
+    <div class="notice" style="border-left-color:var(--accent)">
+      La collecte de données personnelles est encadrée (RGPD en Union européenne, et selon les
+      juridictions les règles propres aux enquêtes judiciaires ou administratives). Chaque enquête
+      comporte un champ <b>« Contexte &amp; cadre légal »</b> destiné à documenter l'autorisation sous
+      laquelle la collecte est menée ; il est repris dans le rapport exporté.
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  <div class="wrap row">
+    <div>SENTINELLE v{{VERSION}} · {{FILE_COUNT}} fichiers · archive du {{BUILD_DATE}} UTC</div>
+    <div><a href="https://github.com/phenix18/sentinelle-">github.com/phenix18/sentinelle-</a></div>
+  </div>
+</footer>
+
+</body>
+</html>
