@@ -12,14 +12,42 @@
  *     et l'archive.
  */
 
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cp, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, posix, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SITE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(SITE, '..');
 const DIST = join(SITE, 'dist');
+
+/**
+ * Horodatage figé pour toutes les entrées de l'archive.
+ *
+ * Le format ZIP stocke une date par fichier. Utiliser la date de modification
+ * réelle rendrait l'archive dépendante de la machine : un `git clone` neuf —
+ * ce que fait Vercel à chaque déploiement — réécrit les mtimes, donc produirait
+ * des octets différents et une empreinte différente pour un code identique.
+ * Une empreinte qui change sans que le code change ne prouve plus rien.
+ *
+ * Avec une date constante, l'archive ne dépend plus que du nom et du contenu
+ * des fichiers : n'importe qui peut rejouer `node site/build.mjs` sur le même
+ * commit et retrouver exactement la même empreinte. 1980-01-01 est la plus
+ * ancienne date représentable en ZIP, convention habituelle des builds
+ * reproductibles.
+ */
+const ZIP_EPOCH = new Date(Date.UTC(1980, 0, 1, 0, 0, 0));
+
+/** Commit déployé, pour rattacher l'archive à une source précise. */
+function resolveCommit() {
+  if (process.env.VERCEL_GIT_COMMIT_SHA) return process.env.VERCEL_GIT_COMMIT_SHA.slice(0, 12);
+  try {
+    return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim().slice(0, 12);
+  } catch {
+    return 'inconnu';
+  }
+}
 
 /** Ce qui n'appartient pas à l'extension et ne doit pas entrer dans l'archive. */
 const EXCLUDED = new Set(['site', '.git', '.github', 'node_modules', '.gitignore', 'vercel.json', '.vercel']);
@@ -57,9 +85,7 @@ async function main() {
   const files = await collectExtensionFiles();
   const entries = [];
   for (const file of files) {
-    const absolute = join(ROOT, file);
-    const info = await stat(absolute);
-    entries.push({ name: `sentinelle/${file}`, data: await readFile(absolute), date: info.mtime });
+    entries.push({ name: `sentinelle/${file}`, data: await readFile(join(ROOT, file)), date: ZIP_EPOCH });
   }
   const zipBlob = await buildZip(entries);
   const zipBytes = Buffer.from(await zipBlob.arrayBuffer());
@@ -77,6 +103,7 @@ async function main() {
     .replaceAll('{{ZIP_SHA256}}', sha256)
     .replaceAll('{{ZIP_SIZE}}', formatBytes(zipBytes.length))
     .replaceAll('{{FILE_COUNT}}', String(files.length))
+    .replaceAll('{{COMMIT}}', resolveCommit())
     .replaceAll('{{BUILD_DATE}}', new Date().toISOString().replace('T', ' ').slice(0, 16));
 
   if (html.includes('{{')) {

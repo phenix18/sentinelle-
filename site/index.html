@@ -137,7 +137,11 @@
     </div>
     <div class="checksum">
       SHA-256 de l'archive<br>
-      <span class="mono">{{ZIP_SHA256}}</span>
+      <span class="mono">{{ZIP_SHA256}}</span><br>
+      <span style="display:inline-block;margin-top:8px">
+        Archive reproductible : <code>node site/build.mjs</code> sur le commit
+        <code>{{COMMIT}}</code> régénère exactement ces octets.
+      </span>
     </div>
   </div>
 
@@ -253,7 +257,7 @@ sha256sum -c SHA256SUMS.txt</pre>
 
 <footer>
   <div class="wrap row">
-    <div>SENTINELLE v{{VERSION}} · {{FILE_COUNT}} fichiers · archive du {{BUILD_DATE}} UTC</div>
+    <div>SENTINELLE v{{VERSION}} · {{FILE_COUNT}} fichiers · commit <code>{{COMMIT}}</code> · page générée le {{BUILD_DATE}} UTC</div>
     <div><a href="https://github.com/phenix18/sentinelle-">github.com/phenix18/sentinelle-</a></div>
   </div>
 </footer>
