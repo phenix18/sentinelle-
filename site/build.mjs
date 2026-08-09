@@ -82,10 +82,17 @@ async function main() {
   await mkdir(join(DIST, 'assets'), { recursive: true });
 
   // --- 1. Archive de l'extension
+  //
+  // Les fichiers sont placés à la RACINE de l'archive, sans dossier englobant.
+  // Les décompresseurs de Windows et de macOS créent déjà un dossier nommé
+  // d'après l'archive : un préfixe interne ajouterait un second niveau, et
+  // « Charger l'extension non empaquetée » sur le dossier obtenu échouerait
+  // avec « fichier manifeste manquant ou illisible ». C'est aussi la
+  // disposition exigée par le Chrome Web Store.
   const files = await collectExtensionFiles();
   const entries = [];
   for (const file of files) {
-    entries.push({ name: `sentinelle/${file}`, data: await readFile(join(ROOT, file)), date: ZIP_EPOCH });
+    entries.push({ name: file, data: await readFile(join(ROOT, file)), date: ZIP_EPOCH });
   }
   const zipBlob = await buildZip(entries);
   const zipBytes = Buffer.from(await zipBlob.arrayBuffer());
