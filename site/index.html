@@ -228,9 +228,20 @@ sha256sum -c SHA256SUMS.txt</pre>
     <ol class="steps">
       <li>Télécharger <code>{{ZIP_NAME}}</code> puis décompresser l'archive.</li>
       <li>Ouvrir <code>chrome://extensions</code> et activer le <b>Mode développeur</b> (en haut à droite).</li>
-      <li><b>Charger l'extension non empaquetée</b> → sélectionner le dossier <code>sentinelle/</code> décompressé.</li>
+      <li>
+        <b>Charger l'extension non empaquetée</b> → sélectionner le dossier
+        <b>qui contient directement <code>manifest.json</code></b>.
+      </li>
       <li>Épingler l'icône ; un clic ouvre le panneau. <kbd>Alt+Shift+R</kbd> démarre l'enregistrement, <kbd>Alt+Shift+C</kbd> capture la page.</li>
     </ol>
+
+    <div class="notice" style="border-left-color:var(--accent);margin:18px 0 0">
+      <b>« Le fichier manifeste est manquant ou illisible » ?</b> C'est que le dossier
+      sélectionné n'est pas le bon niveau. Ouvre-le : tu dois y voir <code>manifest.json</code>,
+      <code>background.js</code> et le dossier <code>src/</code>. Si tu n'y vois qu'un seul
+      sous-dossier, c'est lui qu'il faut sélectionner — certains décompresseurs ajoutent un
+      niveau supplémentaire.
+    </div>
     <p style="color:var(--faint);font-size:14px;margin-top:18px">
       Chrome 116 minimum (side panel, document offscreen). Aucune dépendance, aucune étape de build,
       aucun serveur : tout reste dans le navigateur, les preuves dans IndexedDB en local.

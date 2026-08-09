@@ -21,7 +21,6 @@
     "alarms"
   ],
 
-  "_comment_host_permissions": "chrome.tabs.captureVisibleTab exige littéralement <all_urls> (ou une activation activeTab, qui n'existe qu'après un geste utilisateur sur l'extension). Une capture déclenchée par webNavigation n'a pas ce geste : le motif large est donc nécessaire pour que l'enregistrement automatique produise des screenshots.",
   "host_permissions": ["<all_urls>"],
 
   "background": {
